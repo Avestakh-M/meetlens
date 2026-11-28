@@ -9,7 +9,7 @@ description = "Six-layer meeting speech pipeline with distributed runtime and bi
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "YOUR NAME" }]
+authors = [{ name = "Mohammad Avestakh" }]
 dependencies = ["numpy", "pandas>=2.0", "scipy>=1.10", "matplotlib", "pyarrow>=14"]
 
 [project.optional-dependencies]
