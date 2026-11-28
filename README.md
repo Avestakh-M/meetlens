@@ -1,7 +1,7 @@
 # MeetLens
 
-[![tests](https://github.com/USERNAME/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/USERNAME/meetlens/actions)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/USERNAME/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
+[![tests](https://github.com/USERNAME/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/Avestakh-M/meetlens/actions)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Avestakh-M/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
 
 A six-layer speech pipeline for meetings, plus a big-data evaluation layer
 (distributed runtime, Parquet storage, statistical analysis).
