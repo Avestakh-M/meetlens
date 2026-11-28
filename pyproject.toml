@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meetlens"
+version = "0.1.0"
+description = "Six-layer meeting speech pipeline with distributed runtime and big-data evaluation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "YOUR NAME" }]
+dependencies = ["numpy", "pandas>=2.0", "scipy>=1.10", "matplotlib", "pyarrow>=14"]
+
+[project.optional-dependencies]
+speech = [
+  "faster-whisper>=1.0.3", "jiwer>=3.0", "soundfile>=0.12", "ray>=2.9", "duckdb>=0.10", "psutil",
+  "transformers>=4.40", "sentencepiece", "sentence-transformers>=2.7",
+  "pyannote.audio>=3.1", "pyannote.metrics",
+]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["meetlens*"]
