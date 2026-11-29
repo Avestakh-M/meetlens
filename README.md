@@ -1,13 +1,11 @@
 # MeetLens
 
-[![](https://github.com/USERNAME/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/USERNAME/meetlens/actions)
+[![tests](https://github.com/USERNAME/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/USERNAME/meetlens/actions)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/USERNAME/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
-
-A six-layer speech pipeline for meetings, plus a big-data evaluation layer
-(distributed runtime, Parquet storage, statistical analysis).
 
 ## Six layers (`meetlens/layers/`)
 | Layer | Module | Role |
+
 |---|---|---|
 | L1 Preprocessing | `l1_preprocess.py` | 16 kHz mono decoding, Silero VAD, speech ratio |
 | L2 ASR | `l2_asr.py` | faster-whisper (offline), word timestamps, ASR confidence |
