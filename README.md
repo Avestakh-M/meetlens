@@ -1,7 +1,7 @@
 # MeetLens
 
-[![](https://github.com/USERNAME/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/Avestakh-M/meetlens/actions)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/USERNAME/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
+[![](https://github.com/Avestakh-M/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/Avestakh-M/meetlens/actions)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Avestakh-M/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
 
 ## Six layers (`meetlens/layers/`)
 | Layer | Module | Role |
