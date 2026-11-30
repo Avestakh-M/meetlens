@@ -1,0 +1,62 @@
+"""منطق «قبلاً انجام شده؛ رد شود». تصمیم بر اساس نتایج ذخیره‌شده است، نه حافظه نوت‌بوک؛
+پس بعد از قطع شدن یا ریست نشست، اجرای دوباره سلول‌ها فقط کارهای باقی‌مانده را انجام می‌دهد."""
+import json
+from pathlib import Path
+
+
+def current_device() -> str:
+    try:
+        import torch
+        return "GPU" if torch.cuda.is_available() else "CPU"
+    except ImportError:
+        return "CPU"
+
+
+def load_json(path):
+    p = Path(path)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def split_by_config(entries, **cfg):
+    """اندازه‌گیری‌هایی که با تنظیمات فعلی (مدل، حجم، ...) یکی‌اند را نگه می‌دارد. خروجی: (نگه‌داشته‌شده‌ها، تعداد ردشده‌ها)."""
+    kept = [e for e in entries if all(e.get(k) == v for k, v in cfg.items())]
+    return kept, len(entries) - len(kept)
+
+
+def find_entry(entries, **key):
+    for e in entries:
+        if all(e.get(k) == v for k, v in key.items()):
+            return e
+    return None
+
+
+def check_device(entries, current, name):
+    devs = {e.get("device") for e in entries}
+    if entries and devs != {current}:
+        raise SystemExit(f"{name} شامل اندازه‌گیری روی {sorted(map(str, devs))} است ولی اکنون روی {current} هستید؛ "
+                         "برای جلوگیری از ترکیب دستگاه‌ها متوقف شد. دستگاه قبلی را برگردانید یا با --force از اول بگیرید.")
+
+
+def archive_json(json_dir, name):
+    json_dir = Path(json_dir)
+    p = json_dir / name
+    i = 1
+    while (json_dir / f"{p.stem}.old{i}.json").exists():
+        i += 1
+    dst = json_dir / f"{p.stem}.old{i}.json"
+    p.rename(dst)
+    return dst
+
+
+def check_full_config(json_dir, has_parts, cfg, force):
+    """جلوگیری از ادامه دادن `full` با مدل/زیرمجموعه متفاوت (ترکیب بی‌صدای دو آزمایش)."""
+    p = Path(json_dir) / "full_config.json"
+    old = load_json(p)
+    if force or not has_parts:
+        p.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        return
+    if old is None:
+        raise SystemExit("نتایج قبلی full بدون ثبت تنظیمات وجود دارد؛ برای اطمینان از اینکه مدل‌ها ترکیب نمی‌شوند، با --force از اول بگیرید.")
+    if old != cfg:
+        raise SystemExit(f"نتایج قبلی full با تنظیمات {old} گرفته شده ولی اکنون {cfg} خواسته‌اید؛ "
+                         "ترکیبشان معتبر نیست. با --force از اول بگیرید یا همان تنظیمات قبلی را بدهید.")
