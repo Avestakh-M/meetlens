@@ -64,7 +64,9 @@ def main():
             download_model(a.model)
         def hub(repo):
             from huggingface_hub import snapshot_download
-            snapshot_download(repo)
+            # فقط وزن‌های PyTorch؛ نسخه‌های TF/ONNX/OpenVINO/Flax را دانلود نکن (حجم Drive را چند برابر می‌کنند)
+            snapshot_download(repo, ignore_patterns=["*.h5", "*.ot", "*.msgpack", "*.onnx", "onnx/*", "openvino/*",
+                                                     "tf_model*", "flax_model*", "rust_model*"])
         def pyannote():
             from meetlens.layers.l3_diarization import load_pipeline
             load_pipeline(os.environ["HF_TOKEN"])
