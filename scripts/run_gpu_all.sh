@@ -16,4 +16,4 @@ step "3/7 volume";              python -m meetlens volume --workers 1 --hours-li
 step "4/7 full (کل پیکره)";      python -m meetlens full --workers 1 --resume
 step "5/7 analyze + figures";   python -m meetlens analyze; python -m meetlens figures
 step "6/7 meeting (L1-L5)";     python -m meetlens meeting --synthetic; python -m meetlens figures
-step "7/7 تمام"; echo "همه مراحل تمام شد. اکنون Runtime را Disconnect and delete کنید تا سهمیه نسوزد."
+step "7/7 تمام"; echo "همه مراحل تمام شد. ابتدا سلول «همگام‌سازی با Drive» را اجرا کنید، سپس Runtime را Disconnect and delete کنید."

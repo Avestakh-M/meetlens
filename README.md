@@ -1,6 +1,5 @@
 # MeetLens
 
-[![](https://github.com/Avestakh-M/meetlens/actions/workflows/tests.yml/badge.svg)](https://github.com/Avestakh-M/meetlens/actions)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Avestakh-M/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb)
 
 A six-layer speech pipeline for meetings, plus a big-data evaluation layer
@@ -46,7 +45,7 @@ Every stage decides from the results already saved on disk (not from notebook me
 the Parquet partitions already written. If you change the model or subset, old results are archived (`*.old1.json`) or
 the run is refused instead of silently mixing experiments; use `--force` to redo a stage. Set `MEETLENS_RESULTS`
 (results), `MEETLENS_CACHE` (dataset tarball) and `HF_HOME` (model downloads) to a persistent folder such as Google Drive.
-Installing packages is the only step that must be repeated after a Colab runtime reset.
+Installing packages is the only step that must be repeated after a Colab runtime reset. Before disconnecting, run `drive.flush_and_unmount()` (last notebook cell) so every file is fully written to Drive.
 
 ## Scope and limitations
 Not implemented: streaming ASR, DiCoW/STNO masks, RAG-based summarization, bilingual normalization,
