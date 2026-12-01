@@ -64,3 +64,13 @@ def sample_hours(df: pd.DataFrame, hours: float, seed: int = SEED) -> pd.DataFra
     cum = df.duration_sec.to_numpy()[idx].cumsum()
     k = int(np.searchsorted(cum, hours * 3600)) + 1
     return df.iloc[idx[:k]].sort_values("file_id").reset_index(drop=True)
+
+
+def ensure_manifest() -> pd.DataFrame:
+    """هر مرحله‌ای که manifest لازم دارد، خودش آن را آماده می‌کند: دیتاست (از کش یا دانلود) و در صورت نبودن، manifest."""
+    from . import data
+    data.download_librispeech()
+    if not MANIFEST_PATH.exists():
+        print("manifest پیدا نشد؛ ساخته می‌شود.")
+        return build_manifest()
+    return load_manifest()

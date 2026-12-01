@@ -1,4 +1,5 @@
 """اجرا (به ترتیب):
+  python -m meetlens gpu-all        # همه مراحل GPU یک‌جا (فقط روی GPU)
   python -m meetlens prefetch      # (روی CPU) دانلود دیتاست و مدل‌ها روی کش Drive
   python -m meetlens manifest
   python -m meetlens scaling --hours 1 --workers 1 2 4
@@ -11,12 +12,12 @@
 import argparse, os, time
 from meetlens.config import set_seed, save_json, env_info, PARQUET_DIR, JSON_DIR, CONF_THRESHOLD, WHISPER_SIZE
 from meetlens.resume import (current_device, load_json, split_by_config, find_entry, check_device,
-                             archive_json, check_full_config)
+                             archive_json, check_full_config, archive_other_device_results)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["manifest", "prefetch", "scaling", "volume", "full", "analyze", "meeting", "figures"])
+    ap.add_argument("stage", choices=["manifest", "prefetch", "scaling", "volume", "full", "analyze", "meeting", "figures", "status", "gpu-all"])
     ap.add_argument("--hours", type=float, default=1.0, help="حجم زیرمجموعه برای scaling")
     ap.add_argument("--workers", type=int, nargs="+", default=[1, 2, 4])
     ap.add_argument("--hours-list", type=float, nargs="+", default=[0.25, 0.5, 1.0, 2.0])
@@ -78,8 +79,49 @@ def main():
         else:
             print("HF_TOKEN تنظیم نشده؛ pyannote دانلود نشد.")
 
+    elif a.stage == "status":
+        from meetlens.config import RESULTS_DIR, FIG_DIR
+        def line(ok, name, detail=""):
+            print(("✓ " if ok else "✗ ") + name + (f" — {detail}" if detail else ""))
+        print(f"پوشه نتایج: {RESULTS_DIR}\nدستگاه فعلی: {dev}\n")
+        line((PARQUET_DIR / "manifest.parquet").exists(), "manifest")
+        sc = load_json(JSON_DIR / "scaling.json") or []
+        line(bool(sc), "scaling", ", ".join(f"{e.get('n_workers')}w={e.get('wall_sec', 0):.0f}s ({e.get('device')}, {e.get('model')})" for e in sc))
+        vo = load_json(JSON_DIR / "volume.json") or []
+        line(bool(vo), "volume", ", ".join(f"{e.get('requested_hours')}h={e.get('wall_sec', 0):.0f}s ({e.get('device')})" for e in vo))
+        parts = list((PARQUET_DIR / "asr_full").glob("part-*.parquet")) if (PARQUET_DIR / "asr_full").exists() else []
+        cfg = load_json(JSON_DIR / "full_config.json")
+        line(bool(parts), "full", f"{len(parts)} پارتیشن Parquet" + (f"، تنظیمات: {cfg}" if cfg else ""))
+        line((JSON_DIR / "analytics_report.json").exists(), "analyze")
+        mt = load_json(JSON_DIR / "meeting.json")
+        line(bool(mt), "meeting", (mt or {}).get("source", ""))
+        figs = sorted(p.name for p in FIG_DIR.glob("*.png")) if FIG_DIR.exists() else []
+        line(bool(figs), "figures", ", ".join(figs))
+        if any(not x for x in (sc, vo, parts)):
+            print("\nراهنما: مراحل ✗ هنوز انجام نشده‌اند. اگر در پس‌زمینه اجرا کرده‌اید، لاگ را ببینید:  !tail -n 30 /content/gpu_run.log")
+
+    elif a.stage == "gpu-all":
+        if dev != "GPU":
+            raise SystemExit("GPU در دسترس نیست؛ اجرا متوقف شد تا نتایج CPU با GPU قاطی نشوند. Runtime را روی GPU بگذارید و دوباره اجرا کنید.")
+        import subprocess, sys
+        for moved in archive_other_device_results(JSON_DIR, PARQUET_DIR, dev):
+            print("نتیجه دستگاه دیگر (CPU یا نامعلوم) بایگانی شد، حذف نشد:", moved, flush=True)
+        m = ["--model", a.model] + (["--force"] if a.force else [])
+        steps = [(["manifest"], True), (["scaling", "--hours", "1", "--workers", "1", "2", "3"] + m, True),
+                 (["volume", "--workers", "1", "--hours-list", "0.25", "0.5", "1", "2"] + m, True),
+                 (["full", "--workers", "1"] + m, True), (["analyze"], True), (["figures"], False),
+                 (["meeting", "--synthetic"] + m, False), (["figures"], False)]
+        for st, critical in steps:
+            print(f"\n=== {st[0]} === {time.strftime('%H:%M:%S')}", flush=True)
+            r = subprocess.run([sys.executable, "-m", "meetlens", *st])
+            if r.returncode != 0:
+                print(f"مرحله {st[0]} با خطا پایان یافت (کد {r.returncode}).", flush=True)
+                if critical:
+                    raise SystemExit("متوقف شد. خطا را بالا ببینید و بعد از رفع، همین دستور را دوباره اجرا کنید (مراحل تمام‌شده رد می‌شوند).")
+        print("\nهمه مراحل تمام شد. ابتدا سلول «همگام‌سازی با Drive» را اجرا کنید، سپس Runtime را Disconnect and delete کنید.", flush=True)
+
     elif a.stage == "scaling":
-        from meetlens.manifest import load_manifest, sample_hours
+        from meetlens.manifest import ensure_manifest, sample_hours
         from meetlens.distributed import run_distributed
         cfg = {"requested_hours": a.hours, "model": a.model}
         existing = [] if a.force else (load_json(JSON_DIR / "scaling.json") or [])
@@ -87,7 +129,7 @@ def main():
         if (dropped or a.force) and (JSON_DIR / "scaling.json").exists():
             print(f"نتایج قبلی با تنظیمات دیگر بایگانی شد: {archive_json(JSON_DIR, 'scaling.json').name}")
         check_device(res, dev, "scaling.json")
-        sub = sample_hours(load_manifest(), a.hours)
+        sub = sample_hours(ensure_manifest(), a.hours)
         for p in a.workers:
             if find_entry(res, n_workers=p):
                 print(f"--- {p} worker(s): قبلاً انجام شده؛ رد شد ---"); continue
@@ -97,7 +139,7 @@ def main():
             save_json("scaling.json", res)
 
     elif a.stage == "volume":
-        from meetlens.manifest import load_manifest, sample_hours
+        from meetlens.manifest import ensure_manifest, sample_hours
         from meetlens.distributed import run_distributed
         cfg = {"n_workers": a.workers[0], "model": a.model}
         existing = [] if a.force else (load_json(JSON_DIR / "volume.json") or [])
@@ -105,7 +147,7 @@ def main():
         if (dropped or a.force) and (JSON_DIR / "volume.json").exists():
             print(f"نتایج قبلی با تنظیمات دیگر بایگانی شد: {archive_json(JSON_DIR, 'volume.json').name}")
         check_device(res, dev, "volume.json")
-        full = load_manifest()
+        full = ensure_manifest()
         for h in a.hours_list:
             if find_entry(res, requested_hours=h):
                 print(f"--- {h} ساعت: قبلاً انجام شده؛ رد شد ---"); continue
@@ -114,9 +156,9 @@ def main():
             save_json("volume.json", res)
 
     elif a.stage == "full":
-        from meetlens.manifest import load_manifest, sample_hours
+        from meetlens.manifest import ensure_manifest, sample_hours
         from meetlens.distributed import run_distributed
-        df_full = load_manifest()
+        df_full = ensure_manifest()
         if a.limit_hours:
             df_full = sample_hours(df_full, a.limit_hours)
             print(f"زیرمجموعه: {len(df_full)} فایل، {df_full.duration_sec.sum()/3600:.2f} ساعت")
@@ -166,9 +208,9 @@ def main():
         path, ref_turns = a.audio, None
         if a.synthetic:
             import soundfile as sf
-            from meetlens.manifest import load_manifest
+            from meetlens.manifest import ensure_manifest
             from meetlens.synthetic_meeting import build_meeting
-            wav, ref_turns, _ = build_meeting(load_manifest())
+            wav, ref_turns, _ = build_meeting(ensure_manifest())
             path = str(DATA_DIR / "synthetic_meeting.wav"); sf.write(path, wav, 16000)
         if not path:
             raise SystemExit("--audio یا --synthetic را مشخص کنید.")

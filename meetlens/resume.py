@@ -60,3 +60,37 @@ def check_full_config(json_dir, has_parts, cfg, force):
     if old != cfg:
         raise SystemExit(f"نتایج قبلی full با تنظیمات {old} گرفته شده ولی اکنون {cfg} خواسته‌اید؛ "
                          "ترکیبشان معتبر نیست. با --force از اول بگیرید یا همان تنظیمات قبلی را بدهید.")
+
+
+def archive_dir(path):
+    path = Path(path)
+    i = 1
+    while (path.parent / f"{path.name}.old{i}").exists():
+        i += 1
+    dst = path.parent / f"{path.name}.old{i}"
+    path.rename(dst)
+    return dst
+
+
+def _default_device_reader(out_dir):
+    """مجموعه دستگاه‌های ثبت‌شده در پارتیشن‌های Parquet؛ None اگر خوانده نشد (مثلاً نتایج قدیمی بدون ستون device)."""
+    try:
+        import pandas as pd
+        return set(pd.read_parquet(out_dir, columns=["device"])["device"].dropna().unique())
+    except Exception:
+        return None
+
+
+def archive_other_device_results(json_dir, parquet_dir, current, read_devices=_default_device_reader):
+    """نتایج scaling/volume/full که روی دستگاه دیگر (یا با دستگاه نامعلوم) گرفته شده‌اند را بایگانی می‌کند (حذف نمی‌کند)،
+    تا با نتایج دستگاه فعلی ترکیب نشوند. خروجی: لیست مسیرهای بایگانی‌شده."""
+    moved = []
+    for name in ("scaling.json", "volume.json"):
+        entries = load_json(Path(json_dir) / name)
+        if entries and {e.get("device") for e in entries} != {current}:
+            moved.append(str(archive_json(json_dir, name)))
+    out = Path(parquet_dir) / "asr_full"
+    if out.exists() and any(out.glob("part-*.parquet")):
+        if read_devices(out) != {current}:
+            moved.append(str(archive_dir(out)))
+    return moved

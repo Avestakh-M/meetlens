@@ -11,6 +11,7 @@ FIG_DIR = RESULTS_DIR / "figures"
 PARQUET_DIR = RESULTS_DIR / "parquet"
 MANIFEST_PATH = PARQUET_DIR / "manifest.parquet"
 CACHE_DIR = Path(os.environ["MEETLENS_CACHE"]) if os.environ.get("MEETLENS_CACHE") else None   # مثلاً روی Drive: فایل tar دیتاست
+os.environ.setdefault("HF_XET_CACHE", "/tmp/meetlens_hf_xet")   # کش chunk‌های Xet (Hugging Face) روی دیسک محلی، نه Drive؛ وگرنه حجم Drive تقریباً دو برابر می‌شود
 SEED = 42
 WHISPER_SIZE = "small"
 SUMMARY_MODEL = "csebuetnlp/mT5_multilingual_XLSum"
