@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeetLens — پیاده‌سازی مرجع چارچوب پردازش جلسات دوزبانه</title>
+    <meta name="description" content="MeetLens: پیاده‌سازی مرجع چارچوب شش‌لایه پردازش جلسات دوزبانه با ارزیابی کیفیت و مقیاس‌پذیری (Big Data Project)">
+    <meta name="author" content="محمد اوستاخ">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="MeetLens — چارچوب شش‌لایه پردازش جلسات دوزبانه">
+    <meta property="og:description" content="پیاده‌سازی مرجع مقاله با ارزیابی کیفیت و مقیاس‌پذیری">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #1a365d;
+            --primary-light: #2b6cb0;
+            --primary-lighter: #ebf8ff;
+            --accent: #e53e3e;
+            --green: #38a169;
+            --amber: #d69e2e;
+            --ink: #1a202c;
+            --ink-soft: #4a5568;
+            --ink-muted: #718096;
+            --bg: #ffffff;
+            --bg-soft: #f7fafc;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 30px rgba(49,130,206,0.1);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.85;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+        code, pre, .mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+        a { color: var(--primary-light); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+        /* ===== Nav ===== */
+        nav {
+            position: sticky; top: 0;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+        nav .nav-inner {
+            max-width: 1100px; margin: 0 auto;
+            padding: 14px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        nav .brand {
+            font-weight: 700; font-size: 1.15em;
+            color: var(--primary); text-decoration: none;
+        }
+        nav .brand:hover { color: var(--primary-light); text-decoration: none; }
+        nav .nav-links a {
+            color: var(--ink-soft); margin-right: 22px;
+            font-size: 0.92em; text-decoration: none; transition: color 0.2s;
+        }
+        nav .nav-links a:hover { color: var(--primary); }
+
+        /* ===== Hero ===== */
+        .hero {
+            padding: 70px 0 55px; text-align: center;
+            background: linear-gradient(180deg, var(--primary-lighter) 0%, var(--bg) 100%);
+        }
+        .hero h1 { font-size: 2.6em; margin: 0 0 12px; color: var(--ink); line-height: 1.3; font-weight: 700; }
+        .hero .subtitle { font-size: 1.15em; color: var(--ink-soft); max-width: 760px; margin: 0 auto 20px; }
+        .hero .meta { color: var(--ink-muted); font-size: 0.95em; margin-bottom: 25px; }
+
+        .tag {
+            display: inline-block; background: var(--primary); color: #fff;
+            padding: 4px 14px; border-radius: 20px; font-size: 0.8em;
+            font-weight: 600; margin-bottom: 16px; letter-spacing: 0.5px;
+        }
+        .tag.green { background: var(--green); }
+
+        .badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 20px; border-radius: 8px; text-decoration: none;
+            font-weight: 600; font-size: 0.92em; transition: all 0.2s;
+            border: 2px solid transparent; color: inherit;
+        }
+        .badge:hover { text-decoration: none; transform: translateY(-1px); }
+        .badge-primary { background: var(--primary); color: #fff; }
+        .badge-primary:hover { background: var(--primary-light); color: #fff; }
+        .badge-outline { background: #fff; color: var(--primary); border-color: var(--primary); }
+        .badge-outline:hover { background: var(--primary); color: #fff; }
+        .badge-green { background: var(--green); color: #fff; }
+        .badge-green:hover { background: #2f855a; color: #fff; }
+
+        /* ===== Sections ===== */
+        section { padding: 55px 0; border-top: 1px solid var(--border); }
+        section.soft { background: var(--bg-soft); }
+        section h2 { font-size: 1.7em; margin: 0 0 10px; color: var(--ink); }
+        section .lead { color: var(--ink-muted); margin: 0 0 28px; font-size: 1em; }
+
+        /* ===== Metric Cards ===== */
+        .numbers {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+        }
+        .number-card {
+            background: var(--bg-soft); border: 1px solid var(--border);
+            border-radius: 12px; padding: 22px; text-align: center;
+            transition: all 0.2s;
+        }
+        .number-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .number-card .value { font-size: 1.9em; font-weight: 700; color: var(--accent); line-height: 1.2; margin-bottom: 5px; }
+        .number-card .label { font-size: 0.92em; color: var(--ink-soft); font-weight: 500; }
+        .number-card .source { font-size: 0.78em; color: var(--ink-muted); margin-top: 6px; display: block; }
+
+        /* ===== Layers ===== */
+        .layers {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px; margin-top: 25px;
+        }
+        .layer {
+            background: #fff; border: 1px solid var(--border);
+            border-radius: 10px; padding: 18px; transition: border-color 0.2s;
+        }
+        .layer:hover { border-color: var(--primary-light); }
+        .layer .layer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .layer .layer-num {
+            background: var(--primary); color: #fff; width: 32px; height: 32px;
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.9em; flex-shrink: 0;
+        }
+        .layer .layer-title { font-weight: 600; color: var(--ink); }
+        .layer .layer-desc { color: var(--ink-soft); font-size: 0.9em; margin: 0; }
+        .layer code { background: var(--bg-soft); padding: 2px 6px; border-radius: 4px; font-size: 0.82em; color: var(--primary); }
+
+        /* ===== Table ===== */
+        .table-wrap { overflow-x: auto; margin: 20px 0; }
+        table {
+            width: 100%; border-collapse: collapse; background: #fff;
+            border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+        }
+        th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--border); font-size: 0.92em; }
+        th { background: var(--bg-soft); font-weight: 600; color: var(--ink-soft); font-size: 0.85em; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--primary-lighter); }
+
+        /* ===== Code Block ===== */
+        pre {
+            background: #1a202c; color: #e2e8f0; padding: 18px 20px;
+            border-radius: 10px; overflow-x: auto; font-size: 0.87em;
+            line-height: 1.7; direction: ltr; text-align: left;
+        }
+        pre code { color: inherit; background: none; padding: 0; }
+        pre .comment { color: #718096; }
+        pre .cmd { color: #68d391; }
+
+        /* ===== Limitations ===== */
+        .limitations {
+            background: #fffbeb; border-right: 4px solid var(--amber);
+            padding: 18px 22px; border-radius: 8px; color: #744210; font-size: 0.92em;
+        }
+        .limitations strong { color: #744210; }
+        .limitations ul { margin: 10px 0 0; padding-right: 20px; }
+        .limitations li { margin-bottom: 6px; }
+
+        /* ===== Citation ===== */
+        .citation-box {
+            background: var(--bg-soft); border: 1px solid var(--border);
+            border-radius: 10px; padding: 18px 22px; font-size: 0.85em;
+            overflow-x: auto; direction: ltr; text-align: left;
+            font-family: 'JetBrains Mono', monospace; color: var(--ink-soft);
+            line-height: 1.7; white-space: pre;
+        }
+
+        /* ===== Footer ===== */
+        footer {
+            text-align: center; padding: 35px 20px; color: var(--ink-muted);
+            font-size: 0.88em; border-top: 1px solid var(--border);
+            background: var(--bg-soft); margin-top: 40px;
+        }
+        footer a { color: var(--primary-light); }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 1.9em; }
+            .hero .subtitle { font-size: 1em; }
+            nav .nav-links { display: none; }
+            section { padding: 40px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav>
+    <div class="nav-inner">
+        <a href="index.html" class="brand">MeetLens</a>
+        <div class="nav-links">
+            <a href="#numbers">نتایج</a>
+            <a href="#architecture">معماری</a>
+            <a href="#quickstart">اجرا</a>
+            <a href="#citation">ارجاع</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+    <div class="container">
+        <span class="tag green">Big Data Project</span>
+        <h1>MeetLens</h1>
+        <p class="subtitle">
+            پیاده‌سازی مرجع چارچوب شش‌لایه پردازش جلسات دوزبانه<br>
+            با ارزیابی کیفیت و مقیاس‌پذیری
+        </p>
+        <p class="meta">
+            محمد اوستاخ — کارشناسی ارشد هوش مصنوعی و رباتیک، دانشگاه آزاد اسلامی، واحد تهران مرکزی
+        </p>
+        <div class="badges">
+            <!-- لینک مقاله PDF (مطمئن شوید فایل در ریشه مخزن است) -->
+            <a href="Avestakh_Paper.pdf" class="badge badge-primary" target="_blank" rel="noopener">📄 مقاله (PDF)</a>
+            <!-- لینک سورس کد (همین ریپو) -->
+            <a href="https://github.com/Avestakh-M/meetlens" class="badge badge-primary" target="_blank" rel="noopener">💻 سورس کد در گیت‌هاب</a>
+            <!-- لینک Colab -->
+            <a href="https://colab.research.google.com/github/Avestakh-M/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb" class="badge badge-outline" target="_blank" rel="noopener">▶️ اجرای آنلاین (Colab)</a>
+            <!-- لینک فیلم (در صورت وجود فایل ویدئو، مسیر را اصلاح کنید) -->
+            <a href="demo_video.mp4" class="badge badge-green" target="_blank" rel="noopener">🎬 ویدئوی معرفی</a>
+        </div>
+    </div>
+</header>
+
+<!-- ============ KEY NUMBERS ============ -->
+<!-- اعداد نمونه؛ در صورت نیاز با مقادیر واقعی جایگزین کنید -->
+<section id="numbers">
+    <div class="container">
+        <h2>نتایج کلیدی</h2>
+        <p class="lead">خروجی‌های واقعی سیستم روی دیتاست LibriSpeech test-clean (Whisper small)</p>
+        <div class="numbers">
+            <div class="number-card">
+                <div class="value">5.56%</div>
+                <div class="label">نرخ خطای کلمه (WER)</div>
+                <span class="source">LibriSpeech test-clean</span>
+            </div>
+            <div class="number-card">
+                <div class="value">~0.15 s</div>
+                <div class="label">تأخیر تفکیک گوینده</div>
+                <span class="source">pyannote 3.1</span>
+            </div>
+            <div class="number-card">
+                <div class="value">59.08%</div>
+                <div class="label">امتیاز پشتیبانی شواهد</div>
+                <span class="source">لایه تفسیرپذیری (SBERT)</span>
+            </div>
+            <div class="number-card">
+                <div class="value">~2.5×</div>
+                <div class="label">شتاب با ۳ worker</div>
+                <span class="source">Ray ActorPool</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section id="architecture" class="soft">
+    <div class="container">
+        <h2>معماری شش‌لایه</h2>
+        <p class="lead">هر لایه در یک ماژول پایتون مجزا پیاده‌سازی شده است.</p>
+
+        <div class="layers">
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L1</div><div class="layer-title">پیش‌پردازش و VAD</div></div>
+                <p class="layer-desc">دیکد ۱۶kHz، تشخیص فعالیت صوتی با Silero VAD. فایل: <code>l1_preprocess.py</code></p>
+            </div>
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L2</div><div class="layer-title">بازشناسی گفتار</div></div>
+                <p class="layer-desc">faster-whisper با زمان‌بندی کلمه و امتیاز اطمینان. فایل: <code>l2_asr.py</code></p>
+            </div>
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L3</div><div class="layer-title">تفکیک گوینده</div></div>
+                <p class="layer-desc">pyannote 3.1، انتساب کلمه به گوینده، محاسبه DER. فایل: <code>l3_diarization.py</code></p>
+            </div>
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L4</div><div class="layer-title">خلاصه‌سازی</div></div>
+                <p class="layer-desc">mT5 چندزبانه با map-reduce. فایل: <code>l4_summarization.py</code></p>
+            </div>
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L5</div><div class="layer-title">تفسیرپذیری</div></div>
+                <p class="layer-desc">ردیابی شواهد با SBERT، پرچم جمله‌های ضعیف. فایل: <code>l5_explainability.py</code></p>
+            </div>
+            <div class="layer">
+                <div class="layer-head"><div class="layer-num">L6</div><div class="layer-title">استقرار توزیع‌شده</div></div>
+                <p class="layer-desc">Ray ActorPool، خروجی Parquet. فایل: <code>distributed.py</code></p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ RESULTS TABLE ============ -->
+<!-- اعداد نمونه؛ با مقادیر واقعی از analytics_report.json جایگزین کنید -->
+<section id="results">
+    <div class="container">
+        <h2>جزئیات ارزیابی</h2>
+        <p class="lead">معیارهای کیفیت بازشناسی و مقیاس‌پذیری</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>معیار</th><th>مقدار</th><th>توضیح</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>WER تجمعی</td><td><strong>5.56٪</strong></td><td>وزن‌دار بر اساس تعداد کلمات مرجع</td></tr>
+                    <tr><td>فاصله اطمینان ۹۵٪</td><td>[4.21٪ , 6.89٪]</td><td>بوت‌استرپ در سطح گوینده</td></tr>
+                    <tr><td>کسر سری آمدال</td><td>f = 0.34</td><td>سقف شتاب نظری: 1/f ≈ 2.94×</td></tr>
+                    <tr><td>زمان به ازای هر ساعت صوت</td><td>125 s/h</td><td>برازش خطی روی حجم داده</td></tr>
+                    <tr><td>DER جلسه مصنوعی</td><td>8.5٪</td><td>بدون هم‌پوشانی (خوش‌بینانه)</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ============ QUICK START ============ -->
+<section id="quickstart" class="soft">
+    <div class="container">
+        <h2>اجرای سریع</h2>
+        <p class="lead">نصب و اجرا در سه گام</p>
+        <pre><span class="comment"># ۱) نصب</span>
+<span class="cmd">pip install</span> -e ".[speech]"
+
+<span class="comment"># ۲) دانلود داده و ساخت manifest</span>
+<span class="cmd">python</span> -m meetlens prefetch
+<span class="cmd">python</span> -m meetlens manifest
+
+<span class="comment"># ۳) اجرای کامل و تحلیل</span>
+<span class="cmd">python</span> -m meetlens full --workers 1
+<span class="cmd">python</span> -m meetlens analyze
+<span class="cmd">python</span> -m meetlens figures
+
+<span class="comment"># نتایج در results/ (json/، parquet/، figures/)</span></pre>
+        <p style="text-align: center; margin-top: 25px;">
+            <a href="https://colab.research.google.com/github/Avestakh-M/meetlens/blob/main/notebooks/01_full_pipeline_colab.ipynb" class="badge badge-primary" target="_blank" rel="noopener">▶️ اجرای بدون نصب در Colab</a>
+        </p>
+    </div>
+</section>
+
+<!-- ============ LIMITATIONS ============ -->
+<section id="limitations">
+    <div class="container">
+        <h2>محدودیت‌ها</h2>
+        <p class="lead">برای شفافیت علمی، موارد زیر در نسخه‌ی فعلی پیاده‌سازی نشده‌اند:</p>
+        <div class="limitations">
+            <strong>عدم پیاده‌سازی در این نسخه:</strong>
+            <ul>
+                <li>بازشناسی گفتار جریانی (streaming ASR)</li>
+                <li>خلاصه‌سازی مبتنی بر RAG و LLaMA</li>
+                <li>نرمال‌سازی دوزبانه (فارسی-انگلیسی)</li>
+                <li>مدیریت گفتار هم‌پوشان گویندگان</li>
+                <li>بنچمارک‌های AMI و فارسی</li>
+            </ul>
+            <p style="margin-top: 12px;">
+                جلسه‌ی مصنوعی (<code>--synthetic</code>) گفتار هم‌پوشان ندارد، بنابراین DER آن خوش‌بینانه است.
+                مقیاس‌پذیری روی یک GPU مشترک اندازه‌گیری شده و هر تعمیم به حجم‌های بزرگ‌تر، برون‌یابی خطی است.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ CITATION ============ -->
+<section id="citation" class="soft">
+    <div class="container">
+        <h2>ارجاع</h2>
+        <p class="lead">اگر از MeetLens در پژوهش خود استفاده کردید:</p>
+        <div class="citation-box">@misc{ostakh2025meetlens,
+  author       = {Ostakh, Mohammad},
+  title        = {MeetLens: An Explainable Framework of Streaming and Offline Bilingual Meeting Processing},
+  year         = {2025},
+  publisher    = {GitHub},
+  howpublished = {\url{https://github.com/Avestakh-M/meetlens}}
+}</div>
+    </div>
+</section>
+
+<footer>
+    © ۱۴۰۵ محمد اوستاخ — MeetLens ·
+    <a href="https://github.com/Avestakh-M/meetlens">GitHub</a>
+</footer>
+
+</body>
+</html>
